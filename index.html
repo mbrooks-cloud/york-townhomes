@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>York Region townhome tracker</title>
+<meta name="claude:search" content="A shared house-hunting tracker for townhomes priced $600K to $800K in Vaughan, Richmond Hill and King, Ontario. Browse current listings with estimated monthly carry, see new and pre-construction projects, compare homes side by side, and jump to every major listing portal. Family members can shortlist homes and leave notes. Also known as a real estate watchlist or home search dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Plan: survey-map feel. Spruce accent on cool grey-green neutrals; one dense, scannable column of cards.
+   Layout: sticky header with tabs, filter bar, card grid; projects and sites as sibling views. */
+:root{--bg:#f2f5f2;--surface:#fff;--ink:#15231d;--muted:#5a6a62;--line:#dbe3dd;--accent:#1c5a48;--accent-ink:#fff;--accent-soft:#e1efe9;--good:#237a4b;--warn:#a96a0a;--bad:#b0352a;--warn-soft:#fbefd9;--bad-soft:#f8e2de;--good-soft:#dff1e6;--display:"Bricolage Grotesque",Georgia,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1612;--surface:#16211b;--ink:#e6efe9;--muted:#93a69b;--line:#27362d;--accent:#62c6a2;--accent-ink:#0b1712;--accent-soft:#1d3329;--good:#5fcf94;--warn:#e3a94a;--bad:#f0877c;--warn-soft:#352b14;--bad-soft:#3a1d19;--good-soft:#173324}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1612;--surface:#16211b;--ink:#e6efe9;--muted:#93a69b;--line:#27362d;--accent:#62c6a2;--accent-ink:#0b1712;--accent-soft:#1d3329;--good:#5fcf94;--warn:#e3a94a;--bad:#f0877c;--warn-soft:#352b14;--bad-soft:#3a1d19;--good-soft:#173324}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+a{color:var(--accent)}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+.top-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px;padding:16px 0 10px}
+.top h1{font-size:26px;line-height:1.1}
+.sub{color:var(--muted);font-size:13.5px;margin-top:4px}
+.fresh{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12.5px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:500;background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.good{background:var(--good-soft);color:var(--good)}
+.pill.plain{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+nav.tabs{display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+nav.tabs .count{font-family:var(--mono);font-size:12px;margin-left:4px;opacity:.8}
+main{padding:20px 0 56px}
+.banner{border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px;background:var(--warn-soft);color:var(--ink);border:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font-family:var(--mono);font-size:21px;font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 12px;align-items:end}
+.filters label,.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.filters input,.filters select,.field input,.field select,.note-in,.status-in{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:7px 9px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.row-between{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px;text-decoration:none;color:var(--ink);display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+details.assume summary{cursor:pointer;font-weight:500;font-size:13.5px}
+.assume-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.short{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.card.pass{opacity:.55}
+.card h3{font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+.meta{font-size:12.5px;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.price-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-block:1px solid var(--line);padding:8px 0}
+.price{font-family:var(--mono);font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.carry{text-align:right;font-size:12.5px;color:var(--muted)}
+.carry b{display:block;font-family:var(--mono);font-size:15px;color:var(--ink);font-weight:500}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fact{background:var(--bg);border-radius:8px;padding:6px 8px;font-size:12.5px}
+.fact span{display:block;color:var(--muted);font-size:11.5px}
+.fact b{font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+.heart{border:1px solid var(--line);background:var(--bg);border-radius:8px;width:34px;height:34px;cursor:pointer;font-size:17px;line-height:1;flex:none}
+.heart[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.top-card{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.family{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px dashed var(--line);padding-top:10px}
+.family .wide{grid-column:1/-1}
+.note-in{resize:vertical;min-height:52px}
+.cmp{display:flex;align-items:center;gap:6px;font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:560px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+th{font-family:var(--display);font-size:14px}
+td:first-child{color:var(--muted);white-space:nowrap}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.best{color:var(--good);font-weight:600}
+.group{margin-bottom:22px}
+.group h2{font-size:19px;margin-bottom:4px}
+.group p.lead{color:var(--muted);margin:0 0 10px;font-size:13.5px;max-width:70ch}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.site{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.site b{font-family:var(--display);font-size:16px}
+.site .meta{min-height:2.6em}
+.foot{margin-top:28px;font-size:12.5px;color:var(--muted);max-width:80ch}
+@media (max-width:720px){.tiles{grid-template-columns:repeat(2,1fr)}.top h1{font-size:22px}.fresh{align-items:flex-start}.grid{grid-template-columns:1fr}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <h1>York Region townhome tracker</h1>
+        <div class="sub">Vaughan, Richmond Hill and King &middot; $600K to $800K &middot; 2+ bedrooms</div>
+      </div>
+      <div class="fresh">
+        <span id="freshPill" class="pill plain"><span class="dot"></span><span id="freshText">Loading data</span></span>
+        <span id="syncText"></span>
+        <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" id="refreshBtn" type="button">Refresh data</button><button class="btn" id="srcBtn" type="button">Data source</button></span>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Sections"></nav>
+  </div>
+</header>
+
+<section class="wrap" id="refreshWrap" hidden>
+  <div class="panel" style="margin-top:16px">
+    <h2 style="font-size:17px;margin-bottom:4px">Where this page gets its data</h2>
+    <p class="meta" style="margin:0 0 10px;max-width:75ch">A web page cannot read listing sites directly, because they block it. Refresh reads a Google Sheet that is updated twice a week (Monday and Thursday). Leave the box empty to use that sheet. You can also enter another Google Sheet link, a web address that returns the same JSON or CSV, or paste a fresh export below.</p>
+    <div class="filters">
+      <div style="grid-column:1/-1"><label for="feedUrl">Data source (optional)</label><input id="feedUrl" type="url" placeholder="Leave empty for the built-in Google Sheet"></div>
+      <div style="grid-column:1/-1"><label for="pasteBox">Or paste JSON or CSV here</label><textarea class="note-in" id="pasteBox" rows="4" placeholder="Paste the contents of york-townhomes.json or york-townhomes.csv"></textarea></div>
+    </div>
+    <div class="row-between" style="margin-top:10px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary" id="feedGo" type="button">Save and refresh</button><button class="btn" id="pasteGo" type="button">Apply pasted data</button><button class="btn" id="resetData" type="button">Reset to built-in snapshot</button><button class="btn" id="closePanel" type="button">Close</button></div>
+      <span class="meta" id="refreshMsg" role="status"></span>
+    </div>
+  </div>
+</section>
+<main class="wrap" id="main"></main>
+
+<script>
+"use strict";
+/* ---------- Fallback data (used only if the shared database is unavailable) ---------- */
+const FALLBACK = {
+  meta: {refreshedAt:"2026-12-30T20:55:00-05:00", note:"Snapshot captured Dec 30, 2026 from Square Yards (7 pages) and REW. Confirm availability on the listing portal."},
+  listings: [
+    {"id":"N13848054","address":"24 Woodstream Blvd","unit":"112","muni":"Vaughan","pocket":"Vaughan Grove","price":698000,"beds":2,"bedsLabel":"2+1","baths":3,"mls":"N13848054","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-112-24-woodstream-boulevard","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14273558","address":"181 Parktree Dr","unit":"19","muni":"Vaughan","pocket":"Maple","price":788000,"beds":3,"bedsLabel":"3+1","baths":3,"mls":"N14273558","url":"https://www.squareyards.ca/sale/on/york/vaughan/maple/unit-19-181-parktree-drive","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14272420","address":"125 Kayla Cres","unit":"17","muni":"Vaughan","pocket":"Maple","price":615000,"beds":2,"bedsLabel":"2","baths":2,"mls":"N14272420","url":"https://www.squareyards.ca/sale/on/york/vaughan/maple/unit-17-125-kayla-crescent","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14226074","address":"5289 Highway 7","unit":"D704","muni":"Vaughan","pocket":"Vaughan Grove","price":690000,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14226074","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-d704-5289-highway-7-n-a-s","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14266270","address":"6 Red Squirrel Ln","unit":"C307","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":659900,"beds":2,"bedsLabel":"2+1","baths":3,"mls":"N14266270","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-c307-6-red-squirrel-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14266448","address":"2 Red Squirrel Ln","unit":"D303","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":659900,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14266448","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-d303-2-red-squirrel-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14275440","address":"48 Ormerod Ln","unit":"","muni":"Richmond Hill","pocket":"Devonsleigh","price":699900,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14275440","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/devonsleigh/48-ormerod-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14257114","address":"299 King Rd","unit":"41","muni":"Richmond Hill","pocket":"Oak Ridges","price":688000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14257114","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/oak-ridges/unit-41-299-king-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13877426","address":"56 Elizabeth St","unit":"1404","muni":"Richmond Hill","pocket":"Mill Pond","price":600000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N13877426","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/mill-pond/unit-1404-56-elizabeth-street","firstSeen":"2026-12-30","status":"Active","listingNote":"Unit number looks like a high-floor suite. Confirm it is a townhome.","source":"Square Yards"},
+    {"id":"N14248142","address":"189 Springhead Gdns","unit":"57","muni":"Richmond Hill","pocket":"North Richvale","price":599000,"beds":3,"bedsLabel":"3+1","baths":3,"mls":"N14248142","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/north-richvale/unit-57-189-springhead-gardens","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14276198","address":"64 Matawin Ln","unit":"","muni":"Richmond Hill","pocket":"Headford Business Park","price":739000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14276198","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/headford-business-park/64-matawin-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14244890","address":"66 Main St E","unit":"13","muni":"King","pocket":"Schomberg","price":799000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14244890","url":"https://www.squareyards.ca/sale/on/york/king/schomberg/unit-13-66-main-street-e","firstSeen":"2026-12-30","status":"Active","listingNote":"Schomberg is a village in King Township, not King City. Builder advertises 10 years of free POTL fees.","source":"Square Yards"},
+    {"id":"N14128512","address":"3 Steckley House Ln","unit":"815","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":799000,"beds":3,"bedsLabel":"3+1","baths":3,"mls":"N14128512","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-815-3-steckley-house-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14272024","address":"370 Red Maple Rd","unit":"112","muni":"Richmond Hill","pocket":"Langstaff","price":579990,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14272024","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/langstaff/unit-112-370-red-maple-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14183690","address":"48 Rathfon Cres","unit":"","muni":"Richmond Hill","pocket":"North Richvale","price":698888,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14183690","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/north-richvale/48-rathfon-crescent","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"Freehold."},
+    {"id":"N14264490","address":"8 Steckley House Ln","unit":"206","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":647000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14264490","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/8-steckley-house-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13742556","address":"51 Jefferson Side Rd","unit":"106","muni":"Richmond Hill","pocket":"Jefferson","price":629990,"beds":2,"bedsLabel":"2","baths":2,"mls":"N13742556","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/jefferson/unit-106-51-jefferson-side-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14140896","address":"51 Jefferson Side Rd","unit":"114","muni":"Richmond Hill","pocket":"Jefferson","price":698990,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14140896","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/jefferson/unit-114-51-jefferson-side-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14254418","address":"26 Coles Ave","unit":"802","muni":"Vaughan","pocket":"Vaughan Grove","price":599999,"beds":3,"bedsLabel":"3+1","baths":3,"mls":"N14254418","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-802-26-coles-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14262202","address":"68 Denton Cir","unit":"","muni":"Vaughan","pocket":"Maple","price":799999,"beds":3,"bedsLabel":"3","baths":4,"mls":"N14262202","url":"https://www.squareyards.ca/sale/on/york/vaughan/maple/68-denton-circle","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"Freehold."},
+    {"id":"N14239890","address":"135 Carpaccio Ave","unit":"","muni":"Vaughan","pocket":"Vellore Village","price":799000,"beds":3,"bedsLabel":"3+1","baths":4,"mls":"N14239890","url":"https://www.squareyards.ca/sale/on/york/vaughan/vellore-village/135-carpaccio-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"Freehold."},
+    {"id":"N14260890","address":"95 Divadale Rd","unit":"","muni":"Vaughan","pocket":"Elder Mills","price":799999,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14260890","url":"https://www.squareyards.ca/sale/on/york/vaughan/elder-mills/95-divadale-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14259996","address":"196 Pine Grove Rd","unit":"11","muni":"Vaughan","pocket":"Islington Woods","price":668000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14259996","url":"https://www.squareyards.ca/sale/on/york/vaughan/islington-woods/unit-11-196-pine-grove-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14118210","address":"370 Red Maple Rd","unit":"35","muni":"Richmond Hill","pocket":"Langstaff","price":709999,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14118210","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/langstaff/unit-35-370-red-maple-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14224020","address":"21 Tauton St","unit":"","muni":"Vaughan","pocket":"Vaughan Grove","price":699000,"beds":2,"bedsLabel":"2+1","baths":3,"mls":"N14224020","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/21-tauton-street","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14248414","address":"8 Steckley House Ln","unit":"218","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":639000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14248414","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-218-8-steckley-house-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14244982","address":"8 Kintall Way","unit":"","muni":"Vaughan","pocket":"Steeles West Industrial","price":759990,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14244982","url":"https://www.squareyards.ca/sale/on/york/vaughan/steeles-west-industrial/8-kintall-way","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14195536","address":"30 Almond Blossom Mews","unit":"124","muni":"Vaughan","pocket":"Vaughan Corporate Centre","price":769000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14195536","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-corporate-centre/unit-124-30-almond-blossom-mews","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14239534","address":"8171 Kipling Ave","unit":"8","muni":"Vaughan","pocket":"West Woodbridge","price":679900,"beds":2,"bedsLabel":"2","baths":2,"mls":"N14239534","url":"https://www.squareyards.ca/sale/on/york/vaughan/west-woodbridge/unit-8-8171-kipling-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14238724","address":"56 Elizabeth St S","unit":"1305","muni":"Richmond Hill","pocket":"Mill Pond","price":650000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14238724","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/mill-pond/unit-1305-56-elizabeth-street-s","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"High-floor unit number. Confirm it is a townhome."},
+    {"id":"N14233040","address":"5309 Highway 7","unit":"A803","muni":"Vaughan","pocket":"Vaughan Grove","price":628000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14233040","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-a803-5309-highway-7-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13601176","address":"321 Dalhousie St","unit":"","muni":"Vaughan","pocket":"Vaughan Grove","price":649000,"beds":2,"bedsLabel":"2+1","baths":2,"mls":"N13601176","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/321-dalhousie-street","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13430242","address":"8169 Kipling Ave","unit":"31","muni":"Vaughan","pocket":"West Woodbridge","price":679900,"beds":2,"bedsLabel":"2","baths":2,"mls":"N13430242","url":"https://www.squareyards.ca/sale/on/york/vaughan/west-woodbridge/unit-31-8169-kipling-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13632750","address":"33 Lodgeway Dr","unit":"","muni":"Vaughan","pocket":"Rural Vaughan","price":719900,"beds":3,"bedsLabel":"3","baths":2,"mls":"N13632750","url":"https://www.squareyards.ca/sale/on/york/vaughan/rural-vaughan/33-lodgeway-drive","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13821808","address":"1010 Portage Pkwy","unit":"TH 5","muni":"Vaughan","pocket":"Concord","price":795000,"beds":3,"bedsLabel":"3","baths":2,"mls":"N13821808","url":"https://www.squareyards.ca/sale/on/york/vaughan/concord/unit-5-1010-portage-parkway","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14222880","address":"11 Honeycrisp Cres","unit":"14","muni":"Vaughan","pocket":"Vaughan Corporate Centre","price":699000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14222880","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-corporate-centre/unit-14-11-honeycrisp-crescent","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14159232","address":"5 Steckley House Ln","unit":"703","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":649900,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14159232","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-703-5-steckley-house-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13721976","address":"31 Honeycrisp Cres","unit":"68","muni":"Vaughan","pocket":"Vaughan Corporate Centre","price":599000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N13721976","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-corporate-centre/unit-68-31-honeycrisp-crescent","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14215154","address":"5289 Highway 7","unit":"D703","muni":"Vaughan","pocket":"Vaughan Grove","price":628800,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14215154","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-d703-5289-highway-7-highway","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14150890","address":"14 Garneau St","unit":"","muni":"Vaughan","pocket":"Vaughan Grove","price":799999,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14150890","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/14-garneau-street","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14212436","address":"12 Woodstream Blvd","unit":"111","muni":"Vaughan","pocket":"Vaughan Grove","price":599999,"beds":2,"bedsLabel":"2+1","baths":3,"mls":"N14212436","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-111-12-woodstream-boulevard","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14211966","address":"370D Red Maple Rd","unit":"99","muni":"Richmond Hill","pocket":"Langstaff","price":739000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14211966","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/langstaff/unit-99-370d-red-maple-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14209526","address":"121 Honeycrisp Cres","unit":"TH245","muni":"Vaughan","pocket":"Vaughan Corporate Centre","price":789000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14209526","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-corporate-centre/unit-th245-121-honeycrisp-crescent","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14102436","address":"75 Weldrick Rd E","unit":"613","muni":"Richmond Hill","pocket":"Observatory","price":638000,"beds":3,"bedsLabel":"3","baths":2,"mls":"N14102436","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/observatory/unit-613-75-weldrick-road-e","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14117258","address":"8167 Kipling Ave","unit":"43","muni":"Vaughan","pocket":"West Woodbridge","price":745000,"beds":2,"bedsLabel":"2","baths":2,"mls":"N14117258","url":"https://www.squareyards.ca/sale/on/york/vaughan/west-woodbridge/unit-43-8167-kipling-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14203308","address":"9560 Islington Ave","unit":"224","muni":"Vaughan","pocket":"Sonoma Heights","price":749000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14203308","url":"https://www.squareyards.ca/sale/on/york/vaughan/sonoma-heights/unit-224-9560-islington-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13772364","address":"75 Weldrick Rd E","unit":"1002","muni":"Richmond Hill","pocket":"Observatory","price":758000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N13772364","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/observatory/unit-1002-75-weldrick-road-e","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13823430","address":"1020 Portage Pkwy","unit":"TH 42","muni":"Vaughan","pocket":"Concord","price":740000,"beds":3,"bedsLabel":"3","baths":2,"mls":"N13823430","url":"https://www.squareyards.ca/sale/on/york/vaughan/concord/unit-th-42-1020-portage-parkway","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14190652","address":"9560 Islington Ave","unit":"L115","muni":"Vaughan","pocket":"Sonoma Heights","price":569000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14190652","url":"https://www.squareyards.ca/sale/on/york/vaughan/sonoma-heights/unit-l115-9560-islington-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14189992","address":"1020 Portage Pkwy","unit":"TH43","muni":"Vaughan","pocket":"Concord","price":745000,"beds":3,"bedsLabel":"3+1","baths":2,"mls":"N14189992","url":"https://www.squareyards.ca/sale/on/york/vaughan/concord/unit-th43-1020-portage-parkway","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14171942","address":"56 Elizabeth St S","unit":"1104","muni":"Richmond Hill","pocket":"Mill Pond","price":574300,"beds":2,"bedsLabel":"2","baths":2,"mls":"N14171942","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/mill-pond/unit-1104-56-elizabeth-street-s","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"High-floor unit number. Confirm it is a townhome."},
+    {"id":"N14179444","address":"8 Walder Ln","unit":"307","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":749000,"beds":2,"bedsLabel":"2+1","baths":3,"mls":"N14179444","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-307-8-walder-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"Condo townhouse."},
+    {"id":"N14088320","address":"38 Radisson St","unit":"","muni":"Vaughan","pocket":"Elder Mills","price":786800,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14088320","url":"https://www.squareyards.ca/sale/on/york/vaughan/elder-mills/38-radisson-street","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"Freehold."},
+    {"id":"N14172266","address":"58 Elizabeth St S","unit":"2106","muni":"Richmond Hill","pocket":"Mill Pond","price":609999,"beds":2,"bedsLabel":"2","baths":2,"mls":"N14172266","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/mill-pond/unit-2106-58-elizabeth-street-s","firstSeen":"2026-12-30","status":"Active","source":"Square Yards","listingNote":"High-floor unit number. Confirm it is a townhome."},
+    {"id":"N14168050","address":"201 Pine Grove Rd","unit":"409","muni":"Vaughan","pocket":"Islington Woods","price":715000,"beds":2,"bedsLabel":"2","baths":2,"mls":"N14168050","url":"https://www.squareyards.ca/sale/on/york/vaughan/islington-woods/unit-409-201-pine-grove-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13754950","address":"735 New Westminster Dr","unit":"67","muni":"Vaughan","pocket":"Brownridge","price":749000,"beds":3,"bedsLabel":"3","baths":4,"mls":"N13754950","url":"https://www.squareyards.ca/sale/on/york/vaughan/brownridge/unit-67-735-new-westminster-drive","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13783490","address":"80 Honeycrisp Cres","unit":"TH375","muni":"Vaughan","pocket":"Vaughan Corporate Centre","price":788000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N13783490","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-corporate-centre/unit-th375-80-honeycrisp-crescent","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14114548","address":"900 Steeles Ave W","unit":"714","muni":"Vaughan","pocket":"Lakeview Estates","price":798000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14114548","url":"https://www.squareyards.ca/sale/on/york/vaughan/lakeview-estates/unit-714-900-steeles-avenue-w","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14092384","address":"8161 Kipling Ave","unit":"59","muni":"Vaughan","pocket":"West Woodbridge","price":748800,"beds":2,"bedsLabel":"2+1","baths":2,"mls":"N14092384","url":"https://www.squareyards.ca/sale/on/york/vaughan/west-woodbridge/unit-59-8161-kipling-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14098230","address":"100 Arbors Ln","unit":"TH18","muni":"Vaughan","pocket":"West Woodbridge","price":785000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N14098230","url":"https://www.squareyards.ca/sale/on/york/vaughan/west-woodbridge/unit-th18-100-arbors-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13836962","address":"75 Weldrick Rd E","unit":"938","muni":"Richmond Hill","pocket":"Observatory","price":679000,"beds":3,"bedsLabel":"3","baths":3,"mls":"N13836962","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/observatory/unit-938-75-weldrick-road-e","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N14089588","address":"8 David Eyer Rd","unit":"1225","muni":"Richmond Hill","pocket":"Rural Richmond Hill","price":788000,"beds":2,"bedsLabel":"2","baths":3,"mls":"N14089588","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/rural-richmond-hill/unit-1225-8-david-eyer-road","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13864998","address":"23 Observatory Ln","unit":"10","muni":"Richmond Hill","pocket":"Observatory","price":769000,"beds":2,"bedsLabel":"2","baths":2,"mls":"N13864998","url":"https://www.squareyards.ca/sale/on/york/richmond-hill/observatory/unit-10-23-observatory-lane","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13855324","address":"5299 Highway 7","unit":"C-302","muni":"Vaughan","pocket":"Vaughan Grove","price":659000,"beds":2,"bedsLabel":"2+1","baths":2,"mls":"N13855324","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-c-302-5299-highway-7-street","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13850376","address":"8167 Kipling Ave","unit":"48","muni":"Vaughan","pocket":"West Woodbridge","price":785000,"beds":2,"bedsLabel":"2","baths":2,"mls":"N13850376","url":"https://www.squareyards.ca/sale/on/york/vaughan/west-woodbridge/unit-48-8167-kipling-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13839322","address":"9570 Islington Ave","unit":"227","muni":"Vaughan","pocket":"Sonoma Heights","price":699900,"beds":2,"bedsLabel":"2","baths":2,"mls":"N13839322","url":"https://www.squareyards.ca/sale/on/york/vaughan/sonoma-heights/unit-227-9570-islington-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13631436","address":"12 Woodstream Blvd","unit":"118","muni":"Vaughan","pocket":"Vaughan Grove","price":778000,"beds":2,"bedsLabel":"2+1","baths":3,"mls":"N13631436","url":"https://www.squareyards.ca/sale/on/york/vaughan/vaughan-grove/unit-118-12-woodstream-boulevard","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13766022","address":"9589 Keele St","unit":"301","muni":"Vaughan","pocket":"Maple","price":629999,"beds":2,"bedsLabel":"2","baths":2,"mls":"N13766022","url":"https://www.squareyards.ca/sale/on/york/vaughan/maple/unit-301-9589-keele-street","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"N13671850","address":"9560 Islington Ave","unit":"U208","muni":"Vaughan","pocket":"Sonoma Heights","price":799990,"beds":3,"bedsLabel":"3","baths":2,"mls":"N13671850","url":"https://www.squareyards.ca/sale/on/york/vaughan/sonoma-heights/unit-u208-9560-islington-avenue","firstSeen":"2026-12-30","status":"Active","source":"Square Yards"},
+    {"id":"rew-9-260-avenue-road","address":"9-260 Avenue Rd","unit":"9","muni":"Richmond Hill","pocket":"North Richvale","price":699900,"beds":3,"bedsLabel":"3","baths":3,"mls":"","url":"https://www.rew.ca/properties/9-260-avenue-road-richmond-hill-on","firstSeen":"2026-12-30","status":"Active","source":"REW","listingNote":"End-unit townhouse. Found on REW; MLS number not captured."},
+    {"id":"rew-732-75-weldrick","address":"75 Weldrick Rd E","unit":"732","muni":"Richmond Hill","pocket":"Harding","price":668000,"beds":3,"bedsLabel":"3","baths":3,"mls":"","url":"https://www.rew.ca/properties/732-75-weldrick-road-e-richmond-hill-on","firstSeen":"2026-12-30","status":"Active","source":"REW","listingNote":"Found on REW; MLS number not captured."},
+    {"id":"rew-3-11-plaisance","address":"11 Plaisance Rd","unit":"3","muni":"Richmond Hill","pocket":"North Richvale","price":799990,"beds":3,"bedsLabel":"3","baths":3,"mls":"","url":"https://www.rew.ca/properties/areas/north-richvale-richmond-hill-on/type/townhouse","firstSeen":"2026-12-30","status":"Active","source":"REW","listingNote":"Found on REW area page; MLS number not captured."},
+    {"id":"N12930752","address":"51 Jefferson Side Rd","unit":"120","muni":"Richmond Hill","pocket":"Jefferson","price":638000,"beds":2,"bedsLabel":"2","baths":2,"mls":"N12930752","url":"https://www.rew.ca/properties/120-51-jefferson-side-road-richmond-hill-on","firstSeen":"2026-12-30","status":"Active","source":"REW","listingNote":"New stacked townhouse listed about 76 days on REW. Confirm it is still available."}
+  ],
+  projects: [
+    {id:"p-bridgelands",name:"Bridgelands Townhomes",builder:"Arista Homes",muni:"Vaughan",area:"Kleinburg (sales centre at 9829 Hwy 27)",type:"Freehold townhomes",priceFrom:779990,priceTo:1029990,beds:"3-4",sizes:"1,495-2,355 sq ft",occupancy:"2027",status:"Selling",note:"Only the entry units fit under $800K. Sales centre open Thursday 1 to 7 pm and Sunday 11 am to 5 pm. New builds add HST (rebate may apply).",links:[{label:"Livabl",url:"https://www.livabl.com/vaughan-on/bridgelands-townhomes-phase-14"}],checkedAt:"2026-12-30"},
+    {id:"p-flori",name:"Flori",builder:"Treasure Hill",muni:"Vaughan",area:"Patterson (Bathurst and Queen Filomena)",type:"Designer townhomes",priceFrom:699900,priceTo:null,beds:"3",sizes:"104 homes",occupancy:"Sources differ (2025 to TBD)",status:"Sold out",note:"Builder site shows sold out. Watch resale and assignment listings in this building.",links:[{label:"Builder",url:"https://treasurehill.com/communities/flori/"}],checkedAt:"2026-12-30"},
+    {id:"p-unity",name:"Unity Designer Townhomes",builder:"Treasure Hill",muni:"Richmond Hill",area:"Presentation gallery at 1621 Major Mackenzie Dr E",type:"Designer townhomes",priceFrom:null,priceTo:null,beds:"",sizes:"",occupancy:"Tentative fall 2027",status:"Verify",note:"Builder price list is dated Nov 6, 2025. Ask for the current price list and confirm the exact project location.",links:[{label:"Price list (PDF)",url:"https://cdn.lofty.com/doc/fs/400919269340348/website/79351/cmsbuild/20251112/6f3b7119c7604258/unitypricelist.pdf"},{label:"Treasure Hill",url:"https://www.treasurehill.com"}],checkedAt:"2026-12-30"},
+    {id:"p-rosepark",name:"Rosepark Townhomes",builder:"Arya Corporation and Dez Capitol",muni:"Vaughan",area:"300 Atkinson Ave",type:"Townhomes",priceFrom:null,priceTo:null,beds:"3-4",sizes:"106 homes",occupancy:"TBD",status:"Register",note:"Coming soon. Pricing on request, so register interest to get the first price list.",links:[{label:"REW",url:"https://www.rew.ca/developments/11204/rosepark-townhomes-vaughan-on-2"}],checkedAt:"2026-12-30"},
+    {id:"p-klein",name:"Klein Estates Townhome Collection",builder:"Lindvest",muni:"Vaughan",area:"Klein Estates",type:"Freehold townhomes",priceFrom:null,priceTo:null,beds:"",sizes:"",occupancy:"TBD",status:"Register",note:"Announced as coming soon. No pricing published yet.",links:[{label:"REW",url:"https://www.rew.ca/developments/9534/klein-estates-townhome-collection-vaughan-on"}],checkedAt:"2026-12-30"},
+    {id:"p-fifthave",name:"Fifth Avenue Homes Towns",builder:"Fifth Avenue Homes",muni:"King",area:"1986 King Rd, King City",type:"Townhomes",priceFrom:649990,priceTo:1610990,beds:"",sizes:"47 homes",occupancy:"2025 (as listed)",status:"Verify",note:"The source page was last updated in Oct 2024, so most homes may be sold or built. Check for current inventory.",links:[{label:"Precondo",url:"https://precondo.ca/fifth-avenue-homes/"}],checkedAt:"2026-12-30"},
+    {id:"p-triple",name:"Triple Crown Estates",builder:"Remington and Greenpark",muni:"King",area:"Dufferin St and 15th Sideroad, King City",type:"Townhomes and detached",priceFrom:1752900,priceTo:2642900,beds:"4-6",sizes:"2,153-5,398 sq ft",occupancy:"2027",status:"Selling",note:"Well over budget at current pricing. Kept here to watch for assignments.",links:[{label:"Livabl",url:"https://www.livabl.com/king-on/triple-crown-estates"},{label:"Greenpark",url:"https://greenparkgroup.ca/new-homes/king-city/triple-crown-estates"}],checkedAt:"2026-12-30"},
+    {id:"p-legacy",name:"Legacy Hill",builder:"Treasure Hill and Greenpark",muni:"Richmond Hill",area:"Leslie St and Major Mackenzie Dr",type:"Townhomes",priceFrom:1000000,priceTo:null,beds:"",sizes:"",occupancy:"TBD",status:"Verify",note:"Launch pricing started around $1M, above budget. Watch resales and assignments.",links:[{label:"Greenpark",url:"https://greenparkgroup.ca/blog/arbourwoods-sells-out-in-just-two-weeks/"}],checkedAt:"2026-12-30"}
+  ]
+};
+
+/* ---------- Helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https:\/\//.test(u || "") ? u : "#";
+const money = n => n == null ? "TBD" : new Intl.NumberFormat("en-CA",{style:"currency",currency:"CAD",maximumFractionDigits:0}).format(n);
+const MUNIS = ["Vaughan","Richmond Hill","King"];
+const STATUSES = ["","Interested","Tour booked","Offer in","Pass"];
+const DAY = 86400000;
+
+/* ---------- State ---------- */
+const prefs = {tab:"homes", munis:[...MUNIS], min:600000, max:800000, beds:2, q:"", sort:"price-asc", onlyShort:false, showRemoved:false, down:20, rate:4.65, amort:25, tax:0.72, fthb:false, compare:[]};
+const S = {listings: FALLBACK.listings, projects: FALLBACK.projects, meta: FALLBACK.meta, notes: {}, live:false, db:null, signedIn:false};
+const prefKey = "yrtt_prefs_v2", noteKey = "yrtt_notes_v2";
+try { Object.assign(prefs, JSON.parse(localStorage.getItem(prefKey) || "{}")); } catch(e){}
+try { S.notes = JSON.parse(localStorage.getItem(noteKey) || "{}"); } catch(e){}
+const dataKey = "yrtt_data_v1", feedKey = "yrtt_feed_v1";
+try { const d = JSON.parse(localStorage.getItem(dataKey) || "null"); if (d && d.listings && d.listings.length){ S.listings = d.listings; if (d.projects && d.projects.length) S.projects = d.projects; if (d.meta) S.meta = d.meta; } } catch(e){}
+function savePrefs(){ try{ localStorage.setItem(prefKey, JSON.stringify(prefs)); }catch(e){} }
+
+/* ---------- Money maths ---------- */
+function monthlyCarry(price, fee){
+  const down = price * prefs.down / 100, principal = price - down;
+  const r = Math.pow(1 + prefs.rate/100/2, 1/6) - 1;           // Canadian semi-annual compounding
+  const n = prefs.amort * 12;
+  const pay = r > 0 ? principal * r * Math.pow(1+r,n) / (Math.pow(1+r,n) - 1) : principal / n;
+  return Math.round(pay + price * prefs.tax/100/12 + (Number(fee)||0));
+}
+function landTransferTax(p){
+  const bands = [[55000,.005],[250000,.01],[400000,.015],[2000000,.02],[Infinity,.025]];
+  let t = 0, prev = 0;
+  for (const [cap, rate] of bands){ if (p > prev) t += (Math.min(p,cap) - prev) * rate; prev = cap; }
+  return t;
+}
+function cashNeeded(price){
+  const ltt = landTransferTax(price), rebate = prefs.fthb ? Math.min(4000, ltt) : 0;
+  return Math.round(price * prefs.down/100 + ltt - rebate);
+}
+const median = a => { if(!a.length) return null; const s=[...a].sort((x,y)=>x-y), m=Math.floor(s.length/2); return s.length%2 ? s[m] : (s[m-1]+s[m])/2; };
+
+/* ---------- Notes (shared via database when available, else this browser only) ---------- */
+function noteOf(id){ return S.notes[id] || {}; }
+let noteTimers = {};
+function saveNote(id, patch, delay=0){
+  const next = Object.assign({}, noteOf(id), patch);
+  S.notes[id] = next;
+  try { localStorage.setItem(noteKey, JSON.stringify(S.notes)); } catch(e){}
+  clearTimeout(noteTimers[id]);
+  noteTimers[id] = setTimeout(async () => {
+    if (!S.db) return;
+    try { await S.db.doc("notes/" + id).set(Object.assign({}, next, {updatedAt: Date.now()})); setSync("Saved for everyone"); }
+    catch(e){ setSync("Could not save to the shared list. Your change is kept on this device."); }
+  }, delay);
+}
+function setSync(t){ $("#syncText").textContent = t; }
+
+/* ---------- Derived ---------- */
+function visibleListings(){
+  const q = prefs.q.trim().toLowerCase();
+  const out = S.listings.filter(l => {
+    if (!prefs.showRemoved && l.status && l.status !== "Active") return false;
+    if (!prefs.munis.includes(l.muni)) return false;
+    if (l.price < prefs.min || l.price > prefs.max) return false;
+    if (l.beds < prefs.beds) return false;
+    if (prefs.onlyShort && !noteOf(l.id).shortlist) return false;
+    if (q && !`${l.address} ${l.unit} ${l.pocket} ${l.mls} ${l.listingNote||""} ${noteOf(l.id).note||""}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const fee = l => noteOf(l.id).fee;
+  const sorters = {
+    "price-asc": (a,b)=>a.price-b.price, "price-desc": (a,b)=>b.price-a.price,
+    "carry-asc": (a,b)=>monthlyCarry(a.price,fee(a))-monthlyCarry(b.price,fee(b)),
+    "new": (a,b)=>String(b.firstSeen||"").localeCompare(String(a.firstSeen||"")),
+    "beds": (a,b)=>b.beds-a.beds || a.price-b.price
+  };
+  return out.sort(sorters[prefs.sort] || sorters["price-asc"]);
+}
+function isNew(l){ const t = Date.parse(l.firstSeen); const ref = Date.parse(S.meta?.refreshedAt) || Date.now(); return t && ref - t < 7*DAY && Date.now() - t < 9*DAY; }
+function fit(p){
+  if (p.status === "Sold out") return {cls:"bad", text:"Sold out"};
+  if (p.priceFrom == null) return {cls:"plain", text:"Price not published"};
+  if (p.priceFrom > prefs.max) return {cls:"bad", text:"Over budget"};
+  return {cls:"good", text:p.priceTo && p.priceTo > prefs.max ? "Entry units fit" : "Fits budget"};
+}
+
+/* ---------- Header ---------- */
+function renderHeader(){
+  const tabs = [["homes","Homes", visibleListings().length],["projects","New projects", S.projects.length],["compare","Compare", prefs.compare.length],["sites","Search sites",null]];
+  $("#tabs").innerHTML = tabs.map(([id,label,n]) => `<button role="tab" data-tab="${id}" aria-selected="${prefs.tab===id}">${label}${n!=null?`<span class="count">${n}</span>`:""}</button>`).join("");
+  const t = Date.parse(S.meta?.refreshedAt), days = t ? Math.floor((Date.now()-t)/DAY) : null;
+  const pill = $("#freshPill");
+  pill.className = "pill " + (days == null ? "plain" : days > 9 ? "bad" : days > 3 ? "warn" : "good");
+  $("#freshText").textContent = days == null ? (S.live ? "Live shared data" : "Sample snapshot") : (days === 0 ? "Refreshed today" : days === 1 ? "Refreshed yesterday" : `Refreshed ${days} days ago`);
+  if (!$("#syncText").textContent) setSync(S.live ? "Notes and shortlist are shared" : "Notes are saved on this device only");
+}
+
+/* ---------- Homes view ---------- */
+function homesView(){
+  const list = visibleListings();
+  const prices = list.map(l => l.price), carries = list.map(l => monthlyCarry(l.price, noteOf(l.id).fee));
+  const shortN = S.listings.filter(l => noteOf(l.id).shortlist).length;
+  const stops = list.slice(0,10).map(l => encodeURIComponent(`${l.address}, ${l.muni}, ON`)).join("/");
+  const mapBar = list.length ? `<div class="row-between" style="margin-bottom:10px"><span class="meta">${list.length>10?"Maps shows the first 10 homes in your current sort order. ":""}Pins are labelled A, B, C in the order shown below.</span><a class="btn primary" href="https://www.google.com/maps/dir/${stops}" target="_blank" rel="noopener">See these homes on Google Maps</a></div>` : "";
+  const stale = (() => { const t = Date.parse(S.meta?.refreshedAt); return t && Date.now()-t > 9*DAY; })();
+  return `
+  ${stale ? `<div class="banner" role="status"><span>Listings were last refreshed more than 9 days ago, so some may have sold. Open the listing link to confirm before you plan a visit.</span></div>`:""}
+  <div class="tiles">
+    <div class="tile"><span>Homes matching</span><b>${list.length}</b></div>
+    <div class="tile"><span>Median asking price</span><b>${money(median(prices))}</b></div>
+    <div class="tile"><span>Median monthly carry</span><b>${carries.length?money(median(carries)):"TBD"}</b></div>
+    <div class="tile"><span>On the family shortlist</span><b>${shortN}</b></div>
+  </div>
+  <section class="panel" aria-label="Filters">
+    <div class="filters">
+      <div style="grid-column:1/-1"><label>Municipality</label>
+        <div class="chips">${MUNIS.map(m=>`<button class="chip" data-muni="${esc(m)}" aria-pressed="${prefs.munis.includes(m)}">${esc(m)}</button>`).join("")}
+          <button class="chip" id="onlyShort" aria-pressed="${prefs.onlyShort}">Shortlist only</button>
+          <button class="chip" id="showRemoved" aria-pressed="${prefs.showRemoved}">Show sold or removed</button></div></div>
+      <div><label for="fMin">Min price</label><input id="fMin" type="number" step="10000" value="${prefs.min}"></div>
+      <div><label for="fMax">Max price</label><input id="fMax" type="number" step="10000" value="${prefs.max}"></div>
+      <div><label for="fBeds">Bedrooms</label><select id="fBeds">${[1,2,3,4].map(n=>`<option value="${n}" ${prefs.beds===n?"selected":""}>${n}+</option>`).join("")}</select></div>
+      <div><label for="fSort">Sort</label><select id="fSort">${[["price-asc","Price, low to high"],["price-desc","Price, high to low"],["carry-asc","Monthly carry, low to high"],["new","Newest first"],["beds","Most bedrooms"]].map(([v,t])=>`<option value="${v}" ${prefs.sort===v?"selected":""}>${t}</option>`).join("")}</select></div>
+      <div><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Street, area or MLS number" value="${esc(prefs.q)}"></div>
+    </div>
+    <details class="assume" style="margin-top:12px"><summary>Carry and cash assumptions</summary>
+      <div class="assume-grid">
+        <div class="field"><label for="aDown">Down payment %</label><input id="aDown" type="number" min="5" max="60" step="1" value="${prefs.down}"></div>
+        <div class="field"><label for="aRate">Mortgage rate %</label><input id="aRate" type="number" min="1" max="12" step="0.05" value="${prefs.rate}"></div>
+        <div class="field"><label for="aAmort">Amortization (years)</label><input id="aAmort" type="number" min="10" max="30" step="5" value="${prefs.amort}"></div>
+        <div class="field"><label for="aTax">Property tax % of price</label><input id="aTax" type="number" min="0.3" max="1.5" step="0.01" value="${prefs.tax}"></div>
+        <div class="field"><label for="aFthb">First-time buyer</label><select id="aFthb"><option value="0" ${!prefs.fthb?"selected":""}>No</option><option value="1" ${prefs.fthb?"selected":""}>Yes (land transfer rebate)</option></select></div>
+      </div>
+      <p class="meta" style="margin:8px 0 0">Carry is mortgage (semi-annual compounding) plus property tax plus any monthly fee you enter on a card. Cash needed is down payment plus Ontario land transfer tax. Legal fees and moving costs are not included.</p>
+    </details>
+  </section>
+  ${mapBar}${list.length ? `<div class="grid" id="cards">${list.map(homeCard).join("")}</div>` : `<div class="empty panel">No homes match these filters. Widen the price range, add a municipality, or lower the bedroom minimum.</div>`}
+  <p class="foot">${esc(S.meta?.note || "")} Listings come from MLS\u00ae-fed portals. Prices, status and fees change daily, so always confirm on the listing page.</p>`;
+}
+function homeCard(l){
+  const n = noteOf(l.id), carry = monthlyCarry(l.price, n.fee), full = l.address + (l.unit ? ", Unit " + l.unit : "");
+  const where = encodeURIComponent(`${l.address}, ${l.muni}, ON`);
+  const drop = l.prevPrice && l.prevPrice > l.price ? l.prevPrice - l.price : 0;
+  const inCmp = prefs.compare.includes(l.id);
+  return `<article class="card ${n.shortlist?"short":""} ${n.status==="Pass"?"pass":""}" data-id="${esc(l.id)}">
+    <div class="top-card"><div>
+      <div class="badges"><span class="pill plain">${esc(l.muni)}</span>${isNew(l)?`<span class="pill">New</span>`:""}${drop?`<span class="pill good">Price drop ${money(drop)}</span>`:""}${l.status && l.status!=="Active"?`<span class="pill bad">${esc(l.status)}</span>`:""}</div>
+      <h3 style="margin-top:6px">${esc(full)}</h3><div class="meta">${esc(l.pocket)} &middot; MLS\u00ae ${esc(l.mls)}</div></div>
+      <button class="heart" data-short="${esc(l.id)}" aria-pressed="${!!n.shortlist}" aria-label="Add to family shortlist" title="Family shortlist">${n.shortlist?"\u2665":"\u2661"}</button></div>
+    <div class="price-row"><div><div class="price">${money(l.price)}</div><div class="meta">Cash needed ${money(cashNeeded(l.price))}</div></div>
+      <div class="carry">Est. per month<b>${money(carry)}</b>${n.fee?`incl. ${money(n.fee)} fee`:"fee not listed"}</div></div>
+    <div class="facts"><div class="fact"><span>Beds</span><b>${esc(l.bedsLabel || l.beds)}</b></div><div class="fact"><span>Baths</span><b>${esc(l.baths)}</b></div><div class="fact"><span>Seen</span><b>${esc(l.firstSeen||"")}</b></div></div>
+    ${l.listingNote?`<div class="meta">${esc(l.listingNote)}</div>`:""}
+    <div class="links"><a href="${safeUrl(l.url)}" target="_blank" rel="noopener">Listing and photos</a><a href="https://www.google.com/maps/search/?api=1&amp;query=${where}" target="_blank" rel="noopener">Map</a><a href="https://www.google.com/maps/dir/?api=1&amp;origin=${where}&amp;destination=Union+Station%2C+Toronto&amp;travelmode=transit" target="_blank" rel="noopener">Transit to Union</a></div>
+    <div class="family">
+      <div class="field"><label for="st-${esc(l.id)}">Status</label><select class="status-in" id="st-${esc(l.id)}" data-status="${esc(l.id)}">${STATUSES.map(s=>`<option value="${s}" ${n.status===s?"selected":""}>${s||"Not reviewed"}</option>`).join("")}</select></div>
+      <div class="field"><label for="fee-${esc(l.id)}">Monthly fee ($)</label><input class="status-in" id="fee-${esc(l.id)}" type="number" min="0" step="10" data-fee="${esc(l.id)}" value="${n.fee ?? ""}" placeholder="Enter from listing"></div>
+      <div class="field wide"><label for="nt-${esc(l.id)}">Family notes</label><textarea class="note-in" id="nt-${esc(l.id)}" data-note="${esc(l.id)}" placeholder="Questions to ask, what you liked, tour date">${esc(n.note||"")}</textarea></div>
+      <label class="cmp wide"><input type="checkbox" data-cmp="${esc(l.id)}" ${inCmp?"checked":""}> Add to compare</label>
+    </div></article>`;
+}
+
+/* ---------- Projects view ---------- */
+function projectsView(){
+  const order = {"Selling":0,"Register":1,"Verify":2,"Sold out":3};
+  const list = [...S.projects].sort((a,b) => (fit(a).cls==="bad") - (fit(b).cls==="bad") || (order[a.status]??9)-(order[b.status]??9));
+  return `
+  <div class="group"><h2>New and pre-construction townhomes</h2>
+  <p class="lead">Projects in Vaughan, Richmond Hill and King that are selling, about to launch, or worth watching for resale and assignment listings. "Fits budget" compares the starting price with your max price on the Homes tab (${money(prefs.max)}). New builds add HST, and deposits are usually spread over 12 to 24 months.</p></div>
+  <div class="grid">${list.map(p => { const f = fit(p), n = noteOf(p.id); return `
+    <article class="card ${n.shortlist?"short":""}" data-id="${esc(p.id)}">
+      <div class="top-card"><div>
+        <div class="badges"><span class="pill plain">${esc(p.muni)}</span><span class="pill ${f.cls}">${esc(f.text)}</span><span class="pill plain">${esc(p.status)}</span></div>
+        <h3 style="margin-top:6px">${esc(p.name)}</h3><div class="meta">${esc(p.builder)}${p.area?" &middot; "+esc(p.area):""}</div></div>
+        <button class="heart" data-short="${esc(p.id)}" aria-pressed="${!!n.shortlist}" aria-label="Add to family shortlist">${n.shortlist?"\u2665":"\u2661"}</button></div>
+      <div class="price-row"><div><div class="price">${p.priceFrom!=null?"From "+money(p.priceFrom):"Price TBD"}</div>${p.priceTo?`<div class="meta">Up to ${money(p.priceTo)}</div>`:""}</div>
+        <div class="carry">Occupancy<b>${esc(p.occupancy||"TBD")}</b></div></div>
+      <div class="facts"><div class="fact"><span>Type</span><b>${esc(p.type||"Townhome")}</b></div><div class="fact"><span>Beds</span><b>${esc(p.beds||"TBD")}</b></div><div class="fact"><span>Size</span><b>${esc(p.sizes||"TBD")}</b></div></div>
+      <div class="meta">${esc(p.note||"")}</div>
+      <div class="links">${(p.links||[]).map(k=>`<a href="${safeUrl(k.url)}" target="_blank" rel="noopener">${esc(k.label)}</a>`).join("")}<span class="meta">Checked ${esc(p.checkedAt||"")}</span></div>
+      <div class="family"><div class="field wide"><label for="nt-${esc(p.id)}">Family notes</label><textarea class="note-in" id="nt-${esc(p.id)}" data-note="${esc(p.id)}" placeholder="Registered? Sales centre visit? Price list received?">${esc(n.note||"")}</textarea></div></div>
+    </article>`; }).join("")}</div>
+  <p class="foot">Project details come from builder and portal pages and change quickly. Treat every price as a starting point and request the current price list from the builder. The Search sites tab lists portals that show new projects as they launch.</p>`;
+}
+
+/* ---------- Compare view ---------- */
+function compareView(){
+  const items = prefs.compare.map(id => S.listings.find(l => l.id === id)).filter(Boolean);
+  if (!items.length) return `<div class="empty panel">Nothing to compare yet. Tick "Add to compare" on up to four homes in the Homes tab.</div>`;
+  const rows = [
+    ["Municipality", l=>esc(l.muni)], ["Area", l=>esc(l.pocket)],
+    ["Asking price", l=>money(l.price), l=>l.price, "min"],
+    ["Cash needed", l=>money(cashNeeded(l.price)), l=>cashNeeded(l.price), "min"],
+    ["Est. monthly carry", l=>money(monthlyCarry(l.price,noteOf(l.id).fee)), l=>monthlyCarry(l.price,noteOf(l.id).fee), "min"],
+    ["Monthly fee", l=>noteOf(l.id).fee!=null&&noteOf(l.id).fee!==""?money(noteOf(l.id).fee):"Not entered"],
+    ["Bedrooms", l=>esc(l.bedsLabel||l.beds), l=>l.beds, "max"], ["Bathrooms", l=>esc(l.baths), l=>l.baths, "max"],
+    ["Status", l=>esc(noteOf(l.id).status||"Not reviewed")], ["Notes", l=>esc(noteOf(l.id).note||"")+(l.listingNote?`<div class="meta">${esc(l.listingNote)}</div>`:"")],
+    ["Links", l=>`<a href="${safeUrl(l.url)}" target="_blank" rel="noopener">Listing</a>`]
+  ];
+  return `<div class="table-wrap"><table><thead><tr><th></th>${items.map(l=>`<th>${esc(l.address)}${l.unit?", Unit "+esc(l.unit):""}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(([label,fmt,val,mode]) => { let best = null; if (val && items.length>1){ const v = items.map(val); best = mode==="min"?Math.min(...v):Math.max(...v); }
+      return `<tr><td>${label}</td>${items.map(l => `<td class="${val?"num":""} ${best!=null&&val(l)===best?"best":""}">${fmt(l)}</td>`).join("")}</tr>`; }).join("")}
+  </tbody></table></div><p class="foot">Green marks the best value in each row. Carry and cash use the assumptions on the Homes tab.</p>`;
+}
+
+/* ---------- Search sites view ---------- */
+const COORD = {"Vaughan":"43.8361%2C-79.5083","Richmond Hill":"43.8828%2C-79.4403","King":"43.9239%2C-79.5260"};
+const SL = {"Vaughan":"vaughan","Richmond Hill":"richmond-hill","King":"king"};
+const byMuni = fn => Object.fromEntries(MUNIS.map(m => [m, fn(m)]));
+const SITE_GROUPS = [
+ {title:"Resale listings", lead:"Active townhomes for sale. Open each site once, save the search, and turn on email or app alerts so new listings reach everyone.", sites:[
+  {name:"Realtor.ca", note:"Official MLS\u00ae portal. Pre-filtered to row houses, $600K to $800K, 2+ beds.", links:byMuni(m=>`https://www.realtor.ca/map#ZoomLevel=12&Center=${COORD[m]}&CurrentPage=1&Sort=6-D&PropertyTypeGroupID=1&PropertySearchTypeId=1&TransactionTypeId=2&PriceMin=600000&PriceMax=800000&BedRange=2-0&BuildingTypeId=16`)},
+  {name:"HouseSigma", note:"Sold history and price drops, useful for judging offers.", links:byMuni(m=>`https://housesigma.com/on/map/?center=%7B%22lat%22:${decodeURIComponent(COORD[m]).split(",")[0]},%22lng%22:${decodeURIComponent(COORD[m]).split(",")[1]}%7D&zoom=12&list_type=%5B1%5D&price_min=600&price_max=800&bedroom_min=2&property_type=%5B%22townhouse%22%5D`)},
+  {name:"Zolo", note:"Fast alerts and clean filters.", links:byMuni(m=>`https://www.zolo.ca/${SL[m]}-real-estate/townhouses/600000-800000`)},
+  {name:"Zoocasa", note:"Brokerage IDX feed with open house times.", links:byMuni(m=>`https://www.zoocasa.com/${SL[m]}-on-real-estate/townhouses`)},
+  {name:"Wahi", note:"Listings with estimated values.", links:byMuni(m=>`https://wahi.com/ca/en/real-estate/on/gta/york/${SL[m]}`)},
+  {name:"Redfin Canada", note:"Map search with commute and photo views.", links:byMuni(m=>`https://www.redfin.ca/on/${SL[m]}`)},
+  {name:"Condos.ca", note:"Condo townhomes with building history and fees.", links:byMuni(m=>`https://condos.ca/${SL[m]}`)},
+  {name:"Square Yards", note:"Source of the listings on the Homes tab.", links:{"York Region under $800K":"https://www.squareyards.ca/sale/on/york/townhouse-under-800-thousand"}},
+  {name:"Brokerage sites", note:"Large brokerages post some listings first.", links:{"Royal LePage":"https://www.royallepage.ca","RE/MAX":"https://www.remax.ca","Century 21":"https://www.century21.ca"}}
+ ]},
+ {title:"New and pre-construction", lead:"Projects before and during launch. Register with builders you like to get price lists before the public release.", sites:[
+  {name:"Livabl", note:"Prices, floor plans and sales centre hours for new projects.", links:byMuni(m=>`https://www.livabl.com/${SL[m]==="king"?"king":SL[m]}-on`)},
+  {name:"Homebaba", note:"Upcoming and pre-construction launches.", links:{"Vaughan":"https://homebaba.ca/Vaughan"}},
+  {name:"REW new developments", note:"Developer pages with register-interest forms.", links:{"All developments":"https://www.rew.ca/developments"}},
+  {name:"NewHomeFinder", note:"Builder floor plans and inventory.", links:{"Home page":"https://www.newhomefinder.ca"}},
+  {name:"Precondo", note:"Pre-construction project profiles.", links:{"Home page":"https://precondo.ca"}},
+  {name:"CondoRoyalty", note:"Launch calendar and project notes.", links:{"Home page":"https://www.condoroyalty.com"}},
+  {name:"Zoocasa new homes", note:"New build feed with move-in dates.", links:{"New homes":"https://www.zoocasa.com/newhomes"}},
+  {name:"ViewHomes new construction", note:"Vaughan new homes with email alerts.", links:{"Vaughan":"https://www.viewhomes.ca/vaughan/new-construction/"}},
+  {name:"Square Yards new homes", note:"New projects across Vaughan.", links:{"Vaughan":"https://www.squareyards.ca/new-homes-vaughan"}},
+  {name:"York Region guide", note:"Overview of active communities and corridors.", links:{"Pre-construction guide":"https://www.greatertorontohomepros.com/pre-construction-homes-condos/york-region/"}}
+ ]},
+ {title:"Builders to follow", lead:"Registering on a builder site is the earliest signal for a new release.", sites:[
+  {name:"Treasure Hill", note:"Flori, Unity and Legacy Hill.", links:{"Website":"https://www.treasurehill.com"}},
+  {name:"Greenpark", note:"Legacy Hill and Triple Crown Estates.", links:{"Website":"https://greenparkgroup.ca"}},
+  {name:"Remington Homes", note:"Triple Crown Estates in King City.", links:{"Website":"https://remingtongroupinc.com"}},
+  {name:"Arista Homes", note:"Bridgelands in Vaughan.", links:{"Website":"https://www.aristahomes.com"}}
+ ]},
+ {title:"Early signals and market data", lead:"Planning applications show townhome projects months before they launch. Market reports show whether prices are rising or falling.", sites:[
+  {name:"City of Vaughan", note:"Search development applications.", links:{"Website":"https://www.vaughan.ca"}},
+  {name:"City of Richmond Hill", note:"Search planning applications.", links:{"Website":"https://www.richmondhill.ca"}},
+  {name:"Township of King", note:"Development and planning notices.", links:{"Website":"https://www.king.ca"}},
+  {name:"York Region", note:"Regional housing and growth updates.", links:{"Website":"https://www.york.ca"}},
+  {name:"TRREB", note:"Monthly Market Watch and community reports.", links:{"Website":"https://trreb.ca"}}
+ ]}
+];
+function sitesView(){
+  return SITE_GROUPS.map(g => `<section class="group"><h2>${esc(g.title)}</h2><p class="lead">${esc(g.lead)}</p><div class="sites">${g.sites.map(s => `<div class="site"><b>${esc(s.name)}</b><div class="meta">${esc(s.note)}</div><div class="links">${Object.entries(s.links).map(([k,u])=>`<a href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(k)}</a>`).join("")}</div></div>`).join("")}</div></section>`).join("")
+   + `<p class="foot">Each link opens that site's own search for the area. A few sites change their web addresses, so if one opens a blank search, use the site's search box instead.</p>`;
+}
+
+/* ---------- Refresh from a data file ---------- */
+function parseCSVText(t){
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < t.length; i++){
+    const c = t[i];
+    if (q){ if (c === '"'){ if (t[i+1] === '"'){ cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ","){ row.push(cur); cur = ""; }
+    else if (c === "\n"){ row.push(cur.replace(/\r$/,"")); rows.push(row); row = []; cur = ""; }
+    else cur += c;
+  }
+  if (cur || row.length){ row.push(cur.replace(/\r$/,"")); rows.push(row); }
+  return rows;
+}
+function cleanListing(r){
+  const price = Number(String(r.price ?? "").replace(/[^0-9.]/g,"")), address = String(r.address || "").trim();
+  if (!address || !price) return null;
+  const muni = MUNIS.find(m => m.toLowerCase() === String(r.muni || r.municipality || "").toLowerCase()) || "Richmond Hill";
+  const mls = String(r.mls || r.id || address).trim(), bl = String(r.bedsLabel ?? r.beds ?? "").trim();
+  return {id:mls, address, unit:String(r.unit||"").trim(), muni, pocket:String(r.pocket||r.area||"").trim(), price, beds:parseInt(bl)||2, bedsLabel:bl||"2", baths:r.baths ?? "", mls, url:String(r.url||""), firstSeen:r.firstSeen||"", status:r.status||"Active", listingNote:r.listingNote||"", prevPrice:r.prevPrice ? Number(r.prevPrice) : undefined};
+}
+function normalizeIncoming(text){
+  const tr = String(text).trim(); if (!tr) throw new Error("The data was empty.");
+  let out = {};
+  if (tr[0] === "{" || tr[0] === "["){ const j = JSON.parse(tr); if (Array.isArray(j)) out.listings = j; else out = j; }
+  else { const rows = parseCSVText(tr); const hdr = rows.shift().map(canon); out.listings = rows.filter(r => r.length > 1).map(r => { const o = {}; hdr.forEach((h,i) => o[h] = r[i]); return o; }); }
+  out.listings = (out.listings || []).map(cleanListing).filter(Boolean);
+  if (!out.listings.length) throw new Error("No homes with an address and price were found in that data.");
+  return out;
+}
+function applyData(inc){
+  const today = new Date().toISOString().slice(0,10), old = new Map(S.listings.map(l => [l.id, l])), seen = new Set();
+  let added = 0, drops = 0, removed = 0;
+  const next = inc.listings.map(l => {
+    seen.add(l.id); const o = old.get(l.id), x = Object.assign({}, l);
+    if (!o) added++;
+    x.firstSeen = l.firstSeen || (o && o.firstSeen) || today;
+    if (o && l.price < o.price){ x.prevPrice = o.price; drops++; } else if (o && l.price === o.price && o.prevPrice) x.prevPrice = o.prevPrice;
+    return x;
+  });
+  S.listings.forEach(o => {
+    if (seen.has(o.id)) return;
+    if (inc.listings.length >= 5 && (o.status || "Active") === "Active"){ next.push(Object.assign({}, o, {status:"Removed"})); removed++; }
+    else next.push(o);
+  });
+  S.listings = next;
+  if (inc.projects && inc.projects.length) S.projects = inc.projects;
+  S.meta = Object.assign({}, S.meta, inc.meta || {}, {refreshedAt: (inc.meta && inc.meta.refreshedAt) || new Date().toISOString()});
+  try { localStorage.setItem(dataKey, JSON.stringify({listings:S.listings, projects:S.projects, meta:S.meta})); } catch(e){}
+  return `Loaded ${inc.listings.length} homes: ${added} new, ${drops} price drop${drops===1?"":"s"}, ${removed} removed.`;
+}
+const SHEET_ID = "18l-mCCI2eLByElt-1jTHdK_Zk3TZAA7A2_4vp9iP_k4";
+const KEYMAP = {firstseen:"firstSeen", prevprice:"prevPrice", listingnote:"listingNote", bedslabel:"bedsLabel", pricefrom:"priceFrom", priceto:"priceTo", checkedat:"checkedAt", refreshedat:"refreshedAt"};
+function canon(h){ const k = String(h).trim().replace(/^\uFEFF/,""); return KEYMAP[k.toLowerCase()] || k.toLowerCase(); }
+const sheetIdFrom = u => { const m = String(u).match(/spreadsheets\/d\/([a-zA-Z0-9_-]+)/); return m ? m[1] : null; };
+function csvRows(text){
+  const rows = parseCSVText(String(text).trim()); if (!rows.length) return [];
+  const hdr = rows.shift().map(canon);
+  return rows.filter(r => r.some(c => c && c.trim())).map(r => { const o = {}; hdr.forEach((h,i) => o[h] = r[i]); return o; });
+}
+function cleanProject(r){
+  if (!r.name) return null;
+  const num = v => { const n = Number(String(v ?? "").replace(/[^0-9.]/g,"")); return n || null; };
+  return {id:String(r.id || "p-" + r.name.toLowerCase().replace(/[^a-z0-9]+/g,"-")), name:r.name, builder:r.builder||"",
+    muni:MUNIS.find(m => m.toLowerCase() === String(r.municipality || r.muni || "").toLowerCase()) || "Richmond Hill",
+    area:r.area||"", type:r.type||"Townhomes", priceFrom:num(r.priceFrom), priceTo:num(r.priceTo), beds:r.beds||"", sizes:r.sizes||"", occupancy:r.occupancy||"",
+    status:["Selling","Register","Verify","Sold out"].includes(r.status) ? r.status : "Verify", note:r.note||"",
+    links:String(r.links||"").split(";").map(x => { const [label, ...u] = x.split("|"); return {label:(label||"").trim(), url:u.join("|").trim()}; }).filter(k => /^https:\/\//.test(k.url)),
+    checkedAt:r.checkedAt||""};
+}
+async function getSheetCSV(id, tab){
+  const url = `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}`;
+  const res = await fetch(url, {cache:"no-store"});
+  if (!res.ok) throw new Error("Google answered " + res.status + ". Check that the sheet is shared as anyone with the link can view.");
+  return res.text();
+}
+async function loadSheet(id){
+  const [L, P, I] = await Promise.all([getSheetCSV(id,"Listings"), getSheetCSV(id,"Projects").catch(() => ""), getSheetCSV(id,"Info").catch(() => "")]);
+  const listings = csvRows(L).map(cleanListing).filter(Boolean);
+  if (!listings.length) throw new Error("The Listings tab had no homes.");
+  const meta = {}; if (I) csvRows(I).forEach(r => { if (r.key) meta[r.key.trim()] = r.value; });
+  if (meta.refreshedAt && isNaN(Date.parse(meta.refreshedAt))) delete meta.refreshedAt;
+  return applyData({listings, projects: P ? csvRows(P).map(cleanProject).filter(Boolean) : [], meta});
+}
+async function runRefresh(u){
+  const msg = $("#refreshMsg");
+  try {
+    msg.textContent = "Loading...";
+    const sid = u ? sheetIdFrom(u) : SHEET_ID; let r;
+    if (sid) r = await loadSheet(sid);
+    else { const res = await fetch(u, {cache:"no-store"}); if (!res.ok) throw new Error("The server answered " + res.status + "."); r = applyData(normalizeIncoming(await res.text())); }
+    msg.textContent = r; $("#syncText").textContent = r; render(true);
+  } catch(e){
+    $("#refreshWrap").hidden = false;
+    msg.textContent = "Could not refresh. " + (e.message || "") + " You can paste the data into the box above instead.";
+  }
+}
+function savedFeed(){ try { return localStorage.getItem(feedKey) || ""; } catch(e){ return ""; } }
+$("#refreshBtn").addEventListener("click", () => runRefresh(savedFeed()));
+$("#srcBtn").addEventListener("click", () => { const w = $("#refreshWrap"); w.hidden = !w.hidden; $("#feedUrl").value = savedFeed(); });
+$("#closePanel").addEventListener("click", () => { $("#refreshWrap").hidden = true; });
+$("#feedGo").addEventListener("click", () => { const v = $("#feedUrl").value.trim(); try { localStorage.setItem(feedKey, v); } catch(e){} runRefresh(v); });
+$("#pasteGo").addEventListener("click", () => { try { const r = applyData(normalizeIncoming($("#pasteBox").value)); $("#refreshMsg").textContent = r; $("#syncText").textContent = r; render(true); } catch(e){ $("#refreshMsg").textContent = "Could not read that data. " + (e.message || ""); } });
+$("#resetData").addEventListener("click", () => { try { localStorage.removeItem(dataKey); } catch(e){} S.listings = FALLBACK.listings; S.projects = FALLBACK.projects; S.meta = FALLBACK.meta; $("#refreshMsg").textContent = "Back to the built-in snapshot."; render(true); });
+
+/* ---------- Render ---------- */
+let pendingRender = false;
+function render(force){
+  const a = document.activeElement;
+  if (!force && a && a.closest && a.closest("#main") && /^(TEXTAREA|INPUT)$/.test(a.tagName) && a.id !== "fQ" ){ pendingRender = true; renderHeader(); return; }
+  const keep = a && a.id; const pos = a && a.selectionStart;
+  renderHeader();
+  $("#main").innerHTML = ({homes:homesView, projects:projectsView, compare:compareView, sites:sitesView}[prefs.tab] || homesView)();
+  if (keep){ const el = document.getElementById(keep); if (el){ el.focus(); try{ el.setSelectionRange(pos,pos);}catch(e){} } }
+}
+document.addEventListener("focusout", () => setTimeout(() => { if (pendingRender && !(document.activeElement && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName))){ pendingRender = false; render(); } }, 50));
+
+/* ---------- Events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab],[data-muni],[data-short],#onlyShort,#showRemoved"); if (!t) return;
+  if (t.dataset.tab){ prefs.tab = t.dataset.tab; history.replaceState(null,"","#"+prefs.tab); }
+  else if (t.dataset.muni){ const m = t.dataset.muni; prefs.munis = prefs.munis.includes(m) ? prefs.munis.filter(x=>x!==m) : [...prefs.munis, m]; }
+  else if (t.dataset.short){ const id = t.dataset.short; saveNote(id, {shortlist: !noteOf(id).shortlist}); }
+  else if (t.id === "onlyShort") prefs.onlyShort = !prefs.onlyShort;
+  else if (t.id === "showRemoved") prefs.showRemoved = !prefs.showRemoved;
+  savePrefs(); render(); if (t.dataset.tab) window.scrollTo({top:0});
+});
+document.addEventListener("change", e => {
+  const t = e.target, d = t.dataset;
+  if (d.status !== undefined){ saveNote(d.status, {status: t.value}); render(); return; }
+  if (d.fee !== undefined){ saveNote(d.fee, {fee: t.value === "" ? null : Number(t.value)}); pendingRender = false; render(true); return; }
+  if (d.cmp !== undefined){
+    if (t.checked){ if (prefs.compare.length >= 4){ t.checked = false; setSync("Compare holds up to four homes."); return; } prefs.compare.push(d.cmp); }
+    else prefs.compare = prefs.compare.filter(x => x !== d.cmp);
+    savePrefs(); renderHeader(); return;
+  }
+  const map = {fMin:["min",Number], fMax:["max",Number], fBeds:["beds",Number], fSort:["sort",String], aDown:["down",Number], aRate:["rate",Number], aAmort:["amort",Number], aTax:["tax",Number], aFthb:["fthb",v=>v==="1"]};
+  if (map[t.id]){ const [k,f] = map[t.id]; prefs[k] = f(t.value); savePrefs(); pendingRender = false; render(true); }
+});
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.note !== undefined) saveNote(t.dataset.note, {note: t.value}, 700);
+  else if (t.id === "fQ"){ prefs.q = t.value; savePrefs(); render(); }
+});
+window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (["homes","projects","compare","sites"].includes(h)){ prefs.tab = h; render(); } });
+
+/* ---------- Shared database ---------- */
+async function connect(){
+  let db = null;
+  try { db = await claude.use("db"); } catch(e){}
+  if (!db){ setSync("Notes are saved in this browser only."); renderHeader(); return; }
+  S.db = db; let got = {};
+  const sub = (name, apply) => { try { db.collection(name).onSnapshot(snap => { apply(snap.docs.map(d => Object.assign({id:d.id}, d.data()))); }, () => {}); } catch(e){} };
+  sub("listings", arr => { if (arr.length){ S.listings = arr; S.live = true; got.l = 1; setSync("Notes and shortlist are shared"); render(); } });
+  sub("projects", arr => { if (arr.length){ S.projects = arr; render(); } });
+  sub("meta", arr => { const m = arr.find(x => x.id === "status"); if (m){ S.meta = m; render(); } });
+  sub("notes", arr => { const shared = {}; arr.forEach(x => { const {id, ...rest} = x; shared[id] = rest; }); S.notes = Object.assign({}, S.notes, shared); S.live = true; render(); });
+}
+
+/* ---------- Boot ---------- */
+function start(d){
+  if (d && d.prefs) Object.assign(prefs, d.prefs);
+  const h = location.hash.slice(1); if (["homes","projects","compare","sites"].includes(h)) prefs.tab = h;
+  render(); connect();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({prefs}));
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+</script>
+</body>
+</html>
