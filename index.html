@@ -530,6 +530,7 @@ function applyData(inc){
   try { localStorage.setItem(dataKey, JSON.stringify({listings:S.listings, projects:S.projects, meta:S.meta})); } catch(e){}
   return `Loaded ${inc.listings.length} homes: ${added} new, ${drops} price drop${drops===1?"":"s"}, ${removed} removed.`;
 }
+/* To use a different Google Sheet, change the id below (the long text in the sheet link between /d/ and /edit). The sheet must be shared as anyone with the link can view. */
 const SHEET_ID = "18l-mCCI2eLByElt-1jTHdK_Zk3TZAA7A2_4vp9iP_k4";
 const KEYMAP = {firstseen:"firstSeen", prevprice:"prevPrice", listingnote:"listingNote", bedslabel:"bedsLabel", pricefrom:"priceFrom", priceto:"priceTo", checkedat:"checkedAt", refreshedat:"refreshedAt"};
 function canon(h){ const k = String(h).trim().replace(/^\uFEFF/,""); return KEYMAP[k.toLowerCase()] || k.toLowerCase(); }
@@ -563,15 +564,16 @@ async function loadSheet(id){
   if (meta.refreshedAt && isNaN(Date.parse(meta.refreshedAt))) delete meta.refreshedAt;
   return applyData({listings, projects: P ? csvRows(P).map(cleanProject).filter(Boolean) : [], meta});
 }
-async function runRefresh(u){
+async function runRefresh(u, auto){
   const msg = $("#refreshMsg");
   try {
-    msg.textContent = "Loading...";
+    msg.textContent = auto ? "" : "Loading...";
     const sid = u ? sheetIdFrom(u) : SHEET_ID; let r;
     if (sid) r = await loadSheet(sid);
     else { const res = await fetch(u, {cache:"no-store"}); if (!res.ok) throw new Error("The server answered " + res.status + "."); r = applyData(normalizeIncoming(await res.text())); }
     msg.textContent = r; $("#syncText").textContent = r; render(true);
   } catch(e){
+    if (auto){ setSync("Could not reach the latest data, showing the last saved list. Press Refresh data to try again."); return; }
     $("#refreshWrap").hidden = false;
     msg.textContent = "Could not refresh. " + (e.message || "") + " You can paste the data into the box above instead.";
   }
@@ -643,6 +645,7 @@ function start(d){
   if (d && d.prefs) Object.assign(prefs, d.prefs);
   const h = location.hash.slice(1); if (["homes","projects","compare","sites"].includes(h)) prefs.tab = h;
   render(); connect();
+  setTimeout(() => runRefresh(savedFeed(), true), 300);
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({prefs}));
